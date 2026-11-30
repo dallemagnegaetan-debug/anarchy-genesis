@@ -2,7 +2,7 @@
   "id": "anarchy-genesis",
   "title": "ANARCHY // GENESIS",
   "description": "Assistant de création de runners pour Shadowrun Anarchy 2.0",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
@@ -26,5 +26,5 @@
   ],
   "url": "https://github.com/dallemagnegaetan-debug/anarchy-genesis",
   "manifest": "https://raw.githubusercontent.com/dallemagnegaetan-debug/anarchy-genesis/main/module.json",
-  "download": "https://github.com/dallemagnegaetan-debug/anarchy-genesis/releases/download/v0.1.0/anarchy-genesis.zip"
+  "download": "https://github.com/dallemagnegaetan-debug/anarchy-genesis/releases/download/v0.2.0/anarchy-genesis.zip"
 }
