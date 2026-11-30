@@ -10,10 +10,16 @@ total+=(raw.specialisations??[]).length*2500;
 for(const item of items){const s=item.system??{};if(item.type==="specialization")specParents.set(s.slug,s.linkedSkill);if(item.type!=="feat")continue;const g=groups.get(item);let cost;
 if(g==="sorts")cost=5000;
 else if(g==="equipements"&&["Commlink","Faux SIN"].includes(item.name))cost=0;
-else if(["armes","armures","equipements","cyberdecks"].includes(g)){unknown.push(item.name+" (tarif équipement à confirmer)");}
+else if(["armes","armures","equipements","cyberdecks"].includes(g)){
+const explicit=String(s.description??"").match(/Prix officiel\s*:\s*([\d\s\u00a0\u202f]+)\s*¥/i);
+if(explicit)cost=Number(explicit[1].replace(/\s/g,""));
+else if(g==="armures"&&Number.isInteger(s.armorValue)&&Number.isInteger(s.rating))cost=s.armorValue*2500+s.rating*5000;
+else if(g==="equipements"&&s.cost==="equipment"&&s.rating===0)cost=2500;
+else unknown.push(item.name+" (tarif équipement à confirmer)");
+}
 else if(Number.isInteger(s.rating)&&s.rating>=0)cost=s.rating*5000;else unknown.push(item.name+" (niveau inconnu)");
 if(cost!==undefined)total+=cost;
-const walk=(obj)=>{if(!obj||typeof obj!=="object")return;if(typeof obj.rrType==="string"&&Number.isFinite(obj.rrValue)&&obj.rrValue>0){const k=obj.rrType+":"+obj.rrTarget;rr.set(k,(rr.get(k)??0)+obj.rrValue);}else for(const v of Object.values(obj))walk(v);};walk(s);
+const walk=(obj)=>{if(!obj||typeof obj!=="object")return;if(typeof obj.rrType==="string"&&Number.isFinite(obj.rrValue)&&obj.rrValue>0){const k=obj.rrType+":"+obj.rrTarget;rr.set(k,(rr.get(k)??0)+obj.rrValue);}else for(const v of Object.values(obj))walk(v);};walk(s.rrList);
 }
 for(const [key,v] of rr){const [type,target]=key.split(":");if(["attribute","skill"].includes(type)&&v>1)errors.push("RR "+key+" = "+v+" (max 1)");else if(type==="specialization"){const parent=specParents.get(target);const sum=v+(rr.get("skill:"+parent)??0);if(sum>2)errors.push("RR cumulée "+key+" = "+sum+" (max 2)");if(!parent)warnings.push("RR spécialisation à vérifier : "+target);}else if(!["attribute","skill"].includes(type))warnings.push("RR non classée : "+key);}
 if(total>375000)errors.push("Budget minimum dépassé : "+total+" ¥.");
