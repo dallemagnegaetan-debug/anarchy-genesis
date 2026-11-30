@@ -1,0 +1,28 @@
+name: Package Foundry module
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - module.json
+      - scripts/**
+      - styles/**
+      - .github/workflows/release.yml
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --input-type=module --check < scripts/genesis.js
+          node --input-type=module --check < scripts/importer.js
+          zip -r anarchy-genesis.zip module.json scripts styles
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version module.json)
+          tag="v$version"
+          gh release view "$tag" || gh release create "$tag" --title "ANARCHY // GENESIS $version" --notes "Version expérimentale. Validation MJ requise."
+          gh release upload "$tag" anarchy-genesis.zip --clobber
