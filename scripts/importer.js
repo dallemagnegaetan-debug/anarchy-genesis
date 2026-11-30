@@ -1,3 +1,4 @@
+import {audit,parseRunner} from "./rules.js";
 /* =====================================================
    ANARCHY // ACTOR IMPORT
    Version 2.0
@@ -266,6 +267,8 @@ async function prepare(raw, ownerId) {
     const warnings = [];
     const items = [];
     const sources = [];
+    const itemGroups = new Map();
+    let correction = null;
 
     if (!raw || typeof raw !== "object") {
         throw new Error("JSON invalide.");
@@ -426,6 +429,7 @@ async function prepare(raw, ownerId) {
 
             if (!found) continue;
 
+            itemGroups.set(found.data, group);
             const options = found.ref;
 
             if (options.niveau !== undefined) {
@@ -502,9 +506,7 @@ async function prepare(raw, ownerId) {
         );
     }
 
-    warnings.push(
-        "Les budgets de création et les choix mécaniques particuliers ne sont pas validés automatiquement."
-    );
+    if (!npc) { const result = audit(raw,meta?.data.system,items,itemGroups); errors.push(...result.errors); warnings.push(...result.warnings); if(JSON.stringify(result.fix)!==JSON.stringify(raw)) correction=result.fix; }
 
     const ownership = { default: 0 };
 
@@ -589,7 +591,8 @@ async function prepare(raw, ownerId) {
         items,
         errors,
         warnings,
-        sources
+        sources,
+        correction
     };
 }
 
@@ -683,13 +686,14 @@ function openImport(initial = JSON.stringify(example, null, 2), selectedOwner = 
 
             <p>Remplacer l'exemple par le JSON du personnage.</p>
 
-            <textarea id="runner-json"></textarea>
+            <input type="file" id="runner-file" accept=".json,application/json"><textarea id="runner-json"></textarea>
 
         </div>`,
 
         render: html => {
             html.find("#runner-json").val(initial);
             html.find("#runner-owner").val(selectedOwner);
+            html.find("#runner-file").on("change",async e=>{try{const f=e.target.files[0];if(f)html.find("#runner-json").val(JSON.stringify(parseRunner(await f.text()),null,2));}catch(e){ui.notifications.error(e.message);}});
         },
 
         buttons: {
@@ -712,7 +716,7 @@ function openImport(initial = JSON.stringify(example, null, 2), selectedOwner = 
                             "Analyse du personnage et des compendiums..."
                         );
 
-                        const raw = JSON.parse(input);
+                        const raw = parseRunner(input);
 
                         const prepared = await prepare(
                             raw, owner
@@ -784,6 +788,7 @@ function openPreview(prepared, original, owner) {
         }
     };
 
+    if (prepared.correction) buttons.correct = {label: "Proposer les corrections", callback: () => openImport(JSON.stringify(prepared.correction,null,2),owner)};
     if (!errors.length) {
 
         buttons.create = {
